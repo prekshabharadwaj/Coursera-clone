@@ -81,17 +81,18 @@ Runs on http://localhost:3001
 - **Responsive Design**: Works on desktop and mobile
 - **Course Images**: Dynamic course images from Unsplash
 - **Premium UI**: Modern card designs with hover effects, smooth animations, and gradient accents
+- **Stripe Payments**: Secure payment processing with Stripe Checkout Sessions (hosted checkout)
 
 ## Recent Updates
 
+- **Stripe Integration**: Complete payment flow using Stripe Checkout Sessions, including mock payments for testing
+- **Checkout Flow**: Dedicated checkout page, success/cancel handlers, and automatic course enrollment after payment
 - **Video Player**: Custom YouTube player with controls, keyboard shortcuts, and "Next Lesson" auto-advance popup
 - **Welcome Widget**: Personalized homepage widget tracking last watched course and progress
 - **Lesson Progress**: Backend tracking of completed lessons and video progress
 - **Content**: Seeded "Machine Learning Fundamentals" course with 134 real video lessons (CampusX)
 - **Course Sections**: Full section/lesson fetching from backend with sidebar navigation
 - **Ratings System**: Dynamic course ratings from database based on user reviews
-- **Review Editing**: Users can edit their previously submitted reviews with updated timestamps
-- **UI Polish**: Fixed logout issues, improved widget positioning, and enhanced responsive design
 
 ## API Endpoints
 
@@ -122,18 +123,20 @@ Runs on http://localhost:3001
 | GET | `/api/v1/section/courses/:courseId/sections` | No | Get all sections for a course |
 | GET | `/api/v1/section/sections/:sectionId` | No | Get a specific section |
 
-### Cart
+### Cart & Payments
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
 | GET | `/api/v1/cart` | Yes | Get user's cart |
 | POST | `/api/v1/cart/add` | Yes | Add course to cart |
 | DELETE | `/api/v1/cart/remove/:courseId` | Yes | Remove course from cart |
-| POST | `/api/v1/cart/pay` | Yes | Checkout (mock payment) |
 | DELETE | `/api/v1/cart/clear` | Yes | Clear cart |
+| POST | `/api/v1/cart/pay` | Yes | Process payment enrollment (called by Confirm webhook) |
+| POST | `/api/checkout` | Yes | Create Stripe Checkout Session (Frontend API) |
+| POST | `/api/checkout/confirm` | Yes | Confirm payment intent (Frontend API) |
 
 ## Environment Variables
 
-Create `.env` in backend folder:
+### Backend (`backend/.env`)
 ```
 MONGODB_URI=your_mongodb_uri
 PORT=5000
@@ -141,4 +144,12 @@ ACCESS_TOKEN_SECRET=your_secret
 REFRESH_TOKEN_SECRET=your_secret
 ACCESS_TOKEN_EXPIRY=1d
 REFRESH_TOKEN_EXPIRY=30d
+STRIPE_SECRET_KEY=sk_test_...  # Required for payment processing
+```
+
+### Frontend (`frontend/.env.local`)
+```
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_... # Required for Stripe Elements
+STRIPE_SECRET_KEY=sk_test_...                   # Required for API routes
+NEXT_PUBLIC_API_BASE_URL=http://localhost:5000/api/v1
 ```
