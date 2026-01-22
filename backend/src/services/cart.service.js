@@ -4,7 +4,7 @@ import { Enrollment } from "../models/enrollment.model.js";
 import { Order } from "../models/order.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { createEnrollmentsFromOrder } from "./enrollment.service.js";
-import Stripe from "stripe";
+
 /**
  * Add a course to cart
  */
@@ -94,7 +94,7 @@ export const removeFromCart = async (userId, courseId) => {
     );
 
     await cart.save();
-    
+
     // Return populated cart with totalPrice
     return getUserCart(userId);
 };
@@ -106,11 +106,11 @@ export const clearCart = async (userId) => {
     await Cart.deleteOne({ userId });
 };
 
-console.log("STRIPE KEY:", process.env.STRIPE_SECRET_KEY);
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-
-
-export const createPaymentIntent = async (userId) => {
+/**
+ * Mock checkout - creates order and enrollments without real payment
+ * Used for testing or when Stripe is handled by frontend
+ */
+export const mockCheckout = async (userId) => {
     const cart = await Cart.findOne({ userId })
         .populate("items.courseId");
 
@@ -119,31 +119,26 @@ export const createPaymentIntent = async (userId) => {
     }
 
     const totalAmount = cart.items.reduce(
-        (sum, item) => sum + Number(item.courseId.price),
+        (sum, item) => sum + Number(item.courseId?.price || item.price || 0),
         0
     );
 
-    const amountInCents = Math.round(totalAmount * 100);
+    // Create order
+    const order = await Order.create({
+        userId,
+        items: cart.items.map(item => ({
+            courseId: item.courseId._id || item.courseId,
+            priceAtPurchase: item.courseId?.price || item.price
+        })),
+        totalAmount,
+        paymentStatus: "paid"
+    });
 
-    if (amountInCents < 50) {
-        throw new ApiError(400, "Minimum amount is $0.50");
-    }
+    // Create enrollments
+    await createEnrollmentsFromOrder(order);
 
-    try {
-        const paymentIntent = await stripe.paymentIntents.create({
-        amount: amountInCents,
-        currency: "usd",
-        payment_method_types: ["card"],
-        metadata: {
-            userId: userId.toString(),
-        },
-        });
+    // Clear cart
+    await clearCart(userId);
 
-        return paymentIntent;
-
-    } catch (err) {
-        console.error("STRIPE ERROR:", err);
-        throw new ApiError(500, err.message);
-    }
+    return order;
 };
-
